@@ -27,6 +27,8 @@ const transactionSearch = document.getElementById("transaction-search");
 const filterType = document.getElementById("filter-type");
 const filterCategory = document.getElementById("filter-category");
 const clearFiltersButton = document.getElementById("clear-filters");
+const themeToggle = document.getElementById("theme-toggle");
+const categorySummary = document.getElementById("category-summary");
 
 function loadTransactions() {
     try {
@@ -171,6 +173,50 @@ function updateBalance() {
     incomeDisplay.textContent = "₹" + totalIncome.toFixed(2);
     expensesDisplay.textContent = "₹" + totalExpenses.toFixed(2);
     balanceDisplay.textContent = "₹" + balance.toFixed(2);
+    updateCategorySummary();
+}
+
+
+function updateCategorySummary() {
+    categorySummary.innerHTML = "";
+
+    let categoryTotals = {};
+
+    transactions.forEach(function (transaction) {
+        if (transaction.type === "expense") {
+            if (categoryTotals[transaction.category]) {
+                categoryTotals[transaction.category] += transaction.amount;
+            } else {
+                categoryTotals[transaction.category] = transaction.amount;
+            }
+        }
+    });
+
+    let total = Object.values(categoryTotals).reduce(function (sum, amount) {
+        return sum + amount;
+    }, 0);
+
+    if (total === 0) {
+        categorySummary.innerHTML = '<p class="empty-message">No expenses to display yet.</p>';
+        return;
+    }
+
+    for (let category in categoryTotals) {
+        let amount = categoryTotals[category];
+        let percentage = (amount / total) * 100;
+
+        categorySummary.innerHTML += `
+            <div class="category-item">
+                <div class="category-details">
+                    <span class="category-name">${category}</span>
+                    <span class="category-amount">₹${amount.toFixed(2)} (${percentage.toFixed(1)}%)</span>
+                </div>
+                <div class="category-bar">
+                    <div class="category-progress" style="width: ${percentage}%"></div>
+                </div>
+            </div>
+        `;
+    }
 }
 
 function applyFilters() {
@@ -332,6 +378,31 @@ clearFiltersButton.addEventListener("click", function () {
 });
 
 cancelEditButton.addEventListener("click", resetForm);
+function applyTheme() {
+    const savedTheme = localStorage.getItem("theme");
+
+    if (savedTheme === "dark") {
+        document.body.classList.add("dark-mode");
+        themeToggle.textContent = "Light Mode";
+    } else {
+        document.body.classList.remove("dark-mode");
+        themeToggle.textContent = "Dark Mode";
+    }
+}
+
+themeToggle.addEventListener("click", function () {
+    document.body.classList.toggle("dark-mode");
+
+    if (document.body.classList.contains("dark-mode")) {
+        localStorage.setItem("theme", "dark");
+        themeToggle.textContent = "Light Mode";
+    } else {
+        localStorage.setItem("theme", "light");
+        themeToggle.textContent = "Dark Mode";
+    }
+});
+
+applyTheme();
 
 loadTransactions();
 updateBalance();
